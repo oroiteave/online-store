@@ -1,5 +1,5 @@
 document.addEventListener("DOMContentLoaded", function() {
-    fetch('/header.html')
+    fetch('header.html')
         .then(response => response.text())
         .then(data => {
             document.getElementById('header-placeholder').innerHTML = data;
@@ -13,10 +13,10 @@ function insertFunctions(){
 }
 
 function updateLoggedInUserHeader() {
-        fetch('/user/current')
+        fetch('user/current')
             .then(response => {
 				if (response.ok) {
-		            return response.text().then(text => text ? JSON.parse(text) : null);
+		            return response.text().then(text => text ? escapeDeep(JSON.parse(text)) : null);
 		        } else {
 		            throw new Error('Error inesperado');
 		        }
@@ -25,24 +25,24 @@ function updateLoggedInUserHeader() {
                 if (data && data.firstName) {
 					if(data.roleName === "ROLE_ADMIN"){
 						document.getElementById("loggedInControllerUserName").innerHTML = `
-	                    <li class="nav-item"><a class="nav-link" href="/admin/panel.html">Bienvenido ${data.firstName}</a></li>`;
+	                    <li class="nav-item"><a class="nav-link" href="admin/panel.html">Bienvenido ${data.firstName}</a></li>`;
 	        			document.getElementById("loggedInControllerLogOut").innerHTML =`
-	        			<li class="nav-item"><form action="/session/logout" method="POST">
+	        			<li class="nav-item"><form action="session/logout" method="POST">
 	                    	<button class="btn btn-link nav-link" type="submit">Cerrar sesión</button>
                     	</form></li>`;
 					}else{
 	                    document.getElementById("loggedInControllerUserName").innerHTML = `
-	                    <li class="nav-item"><a class="nav-link" href="/panel.html">Bienvenido ${data.firstName}</a></li>`;
+	                    <li class="nav-item"><a class="nav-link" href="panel.html">Bienvenido ${data.firstName}</a></li>`;
 	        			document.getElementById("loggedInControllerLogOut").innerHTML =`
-	        			<li class="nav-item"><form action="/session/logout" method="POST">
+	        			<li class="nav-item"><form action="session/logout" method="POST">
 	                        <button class="btn btn-link nav-link" type="submit">Cerrar sesión</button>
 	                    </form></li>`;
 					}
                 } else {
                     document.getElementById("loggedInControllerUserName").innerHTML = `
-                    <li class="nav-item"><a class="nav-link" href="/sign-in.html">Iniciar sesión</a></li>`;
+                    <li class="nav-item"><a class="nav-link" href="sign-in.html">Iniciar sesión</a></li>`;
         			document.getElementById("loggedInControllerLogOut").innerHTML =`
-        			<li class="nav-item"><a class="nav-link" href="/sign-up.html">Registrarse</a></li>`;
+        			<li class="nav-item"><a class="nav-link" href="sign-up.html">Registrarse</a></li>`;
                 }
             })
             .catch(error => console.error('Error:', error));
@@ -62,12 +62,12 @@ function searchQuery(){
     function updateValue(e){
         const query = e.target.value;
 		if(query.length>0){
-			fetch(`/product/search?query=${encodeURIComponent(query)}`)
-	        .then(response => response.json())
+			fetch(`product/search?query=${encodeURIComponent(query)}`)
+	        .then(response => response.json().then(escapeDeep))
 	        .then(products => {
 	            if (products.length > 0) {
 	                suggestions.innerHTML = products.map(product => 
-	                    `<a class="dropdown-item" href="/product.html?id=${product.id}">${product.productName}</a>`
+	                    `<a class="dropdown-item" href="product.html?id=${product.id}">${product.productName}</a>`
 	                ).join('');
 	                suggestions.classList.add('show');
 	            } else {

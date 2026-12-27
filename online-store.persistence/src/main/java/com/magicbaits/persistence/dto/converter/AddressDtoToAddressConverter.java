@@ -4,8 +4,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import com.magicbaits.persistence.dto.AddressDto;
-import com.magicbaits.persistence.enteties.Address;
-import com.magicbaits.persistence.enteties.impl.DefaultAddress;
+import com.magicbaits.persistence.entities.Address;
+import com.magicbaits.persistence.entities.impl.DefaultAddress;
 
 @Component
 public class AddressDtoToAddressConverter {

@@ -7,7 +7,7 @@ import org.springframework.stereotype.Service;
 import com.magicbaits.core.facades.PurchaseFacade;
 import com.magicbaits.persistence.dao.PurchaseDao;
 import com.magicbaits.persistence.dto.converter.PurchaseDtoToPurchaseConverter;
-import com.magicbaits.persistence.enteties.Purchase;
+import com.magicbaits.persistence.entities.Purchase;
 
 @Service
 public class DefaultPurchaseFacade implements PurchaseFacade{
@@ -27,13 +27,9 @@ public class DefaultPurchaseFacade implements PurchaseFacade{
 
 	@Override
 	public List<Purchase> getPurchases() {
-		return converter.convertPurchaseDtosToPurchases(purchaseDao.getPurchaces());
+		return converter.convertPurchaseDtosToPurchases(purchaseDao.getPurchases());
 	}
 
-	@Override
-	public List<Purchase> getPurchaseByUserId(int id) {
-		return converter.convertPurchaseDtosToPurchases(purchaseDao.getPurchasesByUserId(id));
-	}
 
 	@Override
 	public boolean updatePurchase(Purchase purchase) {

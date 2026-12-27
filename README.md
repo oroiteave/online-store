@@ -4,6 +4,7 @@ This project is the backend of an online store built with **Java**, **Spring Boo
 
 ## Table of Contents
 - [Features](#features)
+- [Getting Started](#getting-started)
 - [Project Architecture](#project-architecture)
 - [Technologies Used](#technologies-used)
 - [Screenshots and Detailed Explanation of the Project](#screenshots-and-detailed-explanation-of-the-project)
@@ -13,28 +14,32 @@ This project is the backend of an online store built with **Java**, **Spring Boo
 - **Authentication and Authorization**:  
   - Login with two roles: **client** and **admin**, using **Spring Security**.
   - Passwords encrypted with **BCrypt**.
+  - Temporary lock after 5 failed login attempts, and **CSRF** protection.
   
 - **Purchase Flow**:  
-  - **PayPal** integration to process payments.
+  - **PayPal** integration to process payments: the server verifies the order amount before capturing it.
   - Accessible purchase history for the client.
   - Automatic address saving upon purchase, so the client does not need to re-enter it each time.
   
 - **Dynamic Search Bar**:  
   - Real-time product suggestions as you type, querying the database directly.
   
+- **Interface**:  
+  - Dark (default) and light themes, and a home page with categories, new arrivals and gaming laptops.
+
 - **Administration Panel**:  
   - View all purchases made by customers.
   - Clicking on each purchase displays the associated shipping address.
-  - Modify purchase statuses (e.g., pending, shipped, completed, canceled).
+  - Modify purchase statuses (confirmed, preparing, shipped, delivered).
   - Remove purchases from the history.
-  - Full product CRUD: create, update, and delete products.
+  - Full product CRUD: create, update, and delete products (a product that was already sold is hidden, so the purchase history is kept).
   
 ## Project Architecture
 
 The project is divided into 3 main modules:
 
 1. **Persistence**:  
-   - Contains **DTO** and **DAO** classes, implementing a design pattern that separates data access logic.
+   - Contains **DTO** and **DAO** classes (Spring `JdbcTemplate`) and the **Flyway** migrations, implementing a design pattern that separates data access logic.
    - Manages communication with the database and entity mapping.
    
 2. **Core**:  
@@ -47,15 +52,54 @@ The project is divided into 3 main modules:
    
 ## Technologies Used
 
-- **Java 17+**
-- **Spring Boot (Security, Web, JDBC)**
+- **Java 17+** and **Maven** (multi-module)
+- **Spring Boot** (Web, Security, JDBC, Validation)
+- **MySQL 8** with **Flyway** migrations
 - **BCrypt** for password encryption
-- **Database**: MySQL
-- **PayPal Integration**: Official PayPal API
-- **Maven** for dependency management
-- **Jakarta** for handling HTTP sessions and identifying different clients over the web.
+- **PayPal** JavaScript SDK and Orders v2 API
+- **HTML, CSS, JavaScript** and **Bootstrap**
+- **JUnit 5**, **MockMvc** and **Testcontainers**
+- **Docker** and **Docker Compose**
+
+## Getting Started
+
+You need a [PayPal sandbox app](https://developer.paypal.com) (client ID and secret) to be able to buy. Product images are stored in a folder outside the repository.
+
+### With Docker
+
+```bash
+cp .env.example .env   # set DB_PASSWORD, PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET
+docker compose up --build
+```
+
+### Without Docker (JDK 17+, Maven and MySQL 8)
+
+1. Create an empty database called `online_store_db`. The tables are created on startup.
+2. Copy `application.properties.example` to `online-store.web/src/main/resources/application.properties` and fill it in.
+3. Build and run from the project root:
+
+```bash
+mvn clean package
+java -jar online-store.web/target/online-store.web-1.0.jar
+```
+
+Then open http://localhost:8080
+
+### Admin account
+
+Register a user and promote it in the database:
+
+```sql
+UPDATE user SET fk_user_role = 2 WHERE email = 'you@example.com';
+```
+
+### Tests
+
+`mvn clean package` runs them. The integration tests need Docker running and are skipped otherwise.
 
 ## Screenshots and Detailed Explanation of the Project
+
+*The screenshots show the previous design; the pages and flows are the same.*
 
 **Main page with featured categories, header, and footer.**  
 ![opera_KqAPnXSnyB](https://github.com/user-attachments/assets/e3802b7f-240c-45dd-b26b-c2edfecabc57)

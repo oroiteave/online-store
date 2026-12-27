@@ -1,13 +1,18 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+    <base href="./">
+    <script src="js/theme.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Inicia sesion</title>
+    <title>Inicia sesión</title>
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
-    <link rel="icon" href="/images/gengar_logo.svg" type="image/x-icon">
-    <link rel="stylesheet" href="/css/sign-in.css">
+    <link rel="icon" href="images/gengar_logo.svg" type="image/x-icon">
+    <link rel="stylesheet" href="css/sign-in.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&display=swap">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
+    <link rel="stylesheet" href="css/theme.css">
 </head>
 <body>
 	<div id="header-placeholder"></div>
@@ -17,10 +22,10 @@
             <div class="col-md-6">
                 <div class="card">
                     <div class="card-header bg-dark text-white text-center">
-                        <h3>Inicio de sesion</h3>
+                        <h3>Inicio de sesión</h3>
                     </div>
                     <div class="card-body">
-                        <form action ="/session/login" method="POST">
+                        <form action ="session/login" method="POST">
                             <div class="form-group">
                                 <input type="email" class="form-control" id="email" name="email" placeholder="Ingrese su correo electrónico" required>
                             </div>
@@ -32,7 +37,7 @@
                                    </button>
                                </div>
                             </div>
-                            <button type="submit" class="btn btn-primary btn-block">Iniciar sesion</button>
+                            <button type="submit" class="btn btn-primary btn-block">Iniciar sesión</button>
                         </form>
                         <br>
                         <div id="error-message" class="alert alert-danger" style="display: none;"></div>
@@ -43,12 +48,14 @@
     </div>
 	</main>
 	<div id="footer-placeholder"></div>
-	<script src="/js/footer.js"></script>
+	<script src="js/csrf.js"></script>
+	<script src="js/escape.js"></script>
+	<script src="js/footer.js"></script>
     <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.5.4/dist/umd/popper.min.js"></script>
     <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
-    <script src="/js/eye-password.js"></script>
-    <script src="/js/header.js"></script>
+    <script src="js/eye-password.js"></script>
+    <script src="js/header.js"></script>
     <script src="js/sessionErrorHandler.js"></script>
 </body>
 </html>

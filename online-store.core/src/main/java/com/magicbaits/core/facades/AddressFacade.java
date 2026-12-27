@@ -1,6 +1,6 @@
 package com.magicbaits.core.facades;
 
-import com.magicbaits.persistence.enteties.Address;
+import com.magicbaits.persistence.entities.Address;
 
 public interface AddressFacade {
 	int saveAddress(Address address);

@@ -1,7 +1,7 @@
 let currentPage = 1;
 function fetchPurchases(currentPage){
-	fetch(`/purchase/pages?page=${encodeURIComponent(currentPage)}`)
-	.then(response => response.json())
+	fetch(`purchase/pages?page=${encodeURIComponent(currentPage)}`)
+	.then(response => response.json().then(escapeDeep))
 	.then(data => {
 	    loadPurchases(data.purchases,data.userEmails);
 	    renderPagination(currentPage, data.numberOfPages);
@@ -14,7 +14,7 @@ function updateStatus(purchaseId) {
 	const params = new URLSearchParams();
 	params.append("purchaseId",purchaseId);
 	params.append("newStatus",newStatus);
-    fetch('/purchase',{
+    fetch('purchase',{
 		method: 'PUT',
 		headers: {
 			'Content-Type': 'application/x-www-form-urlencoded'
@@ -39,7 +39,7 @@ function loadPurchases(purchases,userEmails) {
             row.innerHTML = `
                 <td>${purchase.id}</td>
                 <td>${userEmails[i++]}</td>
-                <td>${purchase.products[0].productName}</td>
+                <td>${purchase.products[0]?.productName ?? 'Producto eliminado'}</td>
                 <td>${purchase.shippingCompany}</td>
                 <td>
                     <select class="form-select" id="status-${purchase.id}" name="status" onClick="event.stopPropagation()">
@@ -65,7 +65,7 @@ function loadPurchases(purchases,userEmails) {
     }
 }
 function deletePurchase(purchaseId){
-	fetch(`/purchase?id=${purchaseId}`,{
+	fetch(`purchase?id=${purchaseId}`,{
 		method: 'DELETE',
 	})
 	.then(response => response.text())
@@ -80,10 +80,10 @@ function deletePurchase(purchaseId){
 }
 
 function showAddress(purchaseId) {
-    fetch(`/address/purchase?purchaseId=${encodeURIComponent(purchaseId)}`)
+    fetch(`address/purchase?purchaseId=${encodeURIComponent(purchaseId)}`)
     .then(response => {
 		if (response.ok) {
-            return response.text().then(text => text ? JSON.parse(text) : null);
+            return response.text().then(text => text ? escapeDeep(JSON.parse(text)) : null);
         } else {
             throw new Error('Error inesperado');
 		}

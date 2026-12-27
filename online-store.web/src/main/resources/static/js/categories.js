@@ -1,30 +1,14 @@
-function fetchCategories() {
-            fetch('/category')
-                .then(response => response.json())
-                .then(data => {
-                    displayCategories(data);
-                })
-                .catch(error => console.error('Error al obtener las categorías:', error));
-        }
+function displayCategories(categories) {
+    document.getElementById('categories').innerHTML = categories.map(category => `
+        <a class="category-tile" href="category.html?id=${category.id}">
+            <div class="product-shot"><img src="product-images/${category.imgName}" alt="${category.categoryName}"></div>
+            <span>${category.categoryName} <i aria-hidden="true">→</i></span>
+        </a>`).join('');
+}
 
-        function displayCategories(categories) {
-            const categoriesContainer = document.getElementById('categories');
-            categoriesContainer.innerHTML = '';
-
-            categories.forEach(category => {
-                const categoryElement = document.createElement('div');
-                categoryElement.className = 'col-md-3';
-                categoryElement.innerHTML = `
-                    <div class="card mb-4 shadow-sm">
-                    	<a href="category.html?id=${category.id}" class="text-decoration-none text-dark">
-                    	<img src="/product-images/${category.imgName}" class="card-img-top" alt="${category.categoryName}">
-                        <div class="card-body">
-                            <h5 class="card-title">${category.categoryName}</h5>
-                        </div>
-                    </div>
-                `;
-                categoriesContainer.appendChild(categoryElement);
-            });
-        }
-
-        document.addEventListener('DOMContentLoaded', fetchCategories);
+document.addEventListener('DOMContentLoaded', () => {
+    fetch('category')
+        .then(response => response.json().then(escapeDeep))
+        .then(displayCategories)
+        .catch(error => console.error('Error al obtener las categorías:', error));
+});

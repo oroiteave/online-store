@@ -1,147 +1,146 @@
 package com.magicbaits.web.controllers;
 
 import java.io.IOException;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.magicbaits.core.exceptions.InsufficientStockException;
 import com.magicbaits.core.facades.AddressFacade;
 import com.magicbaits.core.facades.PurchaseFacade;
 import com.magicbaits.core.facades.UserFacade;
 import com.magicbaits.core.services.PurchaseService;
-import com.magicbaits.persistence.enteties.Address;
-import com.magicbaits.persistence.enteties.Purchase;
-import com.magicbaits.persistence.enteties.User;
-import com.magicbaits.persistence.enteties.impl.DefaultAddress;
+import com.magicbaits.persistence.entities.Address;
+import com.magicbaits.persistence.entities.Purchase;
+import com.magicbaits.web.controllers.forms.AddressForm;
+import com.magicbaits.web.security.AppUserDetails;
+import com.magicbaits.web.utils.RelativeUrl;
 
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
+import jakarta.validation.Validator;
 
 @RestController
 public class PurchaseController {
 
-	private static final String LOGGED_IN_USER_ATTR = "loggedInUser";
-	
-	@Autowired
-	private PurchaseService purchaseService;
-	
-	@Autowired
-	private PurchaseFacade purchaseFacade;
-	
-	@Autowired
-	private AddressFacade addressFacade;
-	
-	@Autowired
-	private UserFacade userFacade;
-	
+	private static final Logger LOG = LoggerFactory.getLogger(PurchaseController.class);
 	private static final int PAGINATION_LIMIT = 6;
-	
+	private static final Set<String> SHIPPING = Set.of("Starken", "Chilexpress", "localPickup");
+	private static final Set<String> STATUSES = Set.of("CONFIRMADO", "PREPARANDO", "ENVIADO", "ENTREGADO");
+
+	private final PurchaseService purchaseService;
+	private final PurchaseFacade purchaseFacade;
+	private final AddressFacade addressFacade;
+	private final UserFacade userFacade;
+	private final Validator validator;
+
+	public PurchaseController(PurchaseService purchaseService, PurchaseFacade purchaseFacade,
+			AddressFacade addressFacade, UserFacade userFacade, Validator validator) {
+		this.purchaseService = purchaseService;
+		this.purchaseFacade = purchaseFacade;
+		this.addressFacade = addressFacade;
+		this.userFacade = userFacade;
+		this.validator = validator;
+	}
+
 	@GetMapping("/purchase")
-	public List<Purchase> getPurchases(){
+	public List<Purchase> getPurchases() {
 		return purchaseFacade.getPurchases();
 	}
-	
-	@GetMapping("purchase/pages")
-	public Map<String, Object> getPurchasesWithPagesLimit(@RequestParam String page) {
-		Map<String, Object> response = new HashMap<>();
-		response.put("purchases", purchaseFacade.getPurchasesForPageWithLimit(Integer.parseInt(page), PAGINATION_LIMIT));
-		response.put("numberOfPages",purchaseFacade.numberOfPagesForPurchases(PAGINATION_LIMIT));
-		response.put("userEmails", userFacade.getUserEmailsForPurchasesPageWithLimit(Integer.parseInt(page), PAGINATION_LIMIT));
-		return response; 
+
+	@GetMapping("/purchase/pages")
+	public Map<String, Object> getPurchasesWithPagesLimit(@RequestParam int page) {
+		List<Purchase> purchases = purchaseFacade.getPurchasesForPageWithLimit(page, PAGINATION_LIMIT);
+		return Map.of("purchases", purchases,
+				"userEmails", purchases.stream().map(p -> String.valueOf(p.getCustomerEmail())).toList(),
+				"numberOfPages", purchaseFacade.numberOfPagesForPurchases(PAGINATION_LIMIT));
 	}
+
 	@GetMapping("/purchase/user")
-	public Map<String,Object> getPurchasesByUserWithPagesLimit(@RequestParam String page, HttpSession session){
-		Map<String, Object> response = new HashMap<>();
-		int userId = ((User)session.getAttribute(LOGGED_IN_USER_ATTR)).getId();
-		response.put("purchases", purchaseFacade.getPurchasesForPageWithLimitByUserId(Integer.parseInt(page),PAGINATION_LIMIT,userId));
-		response.put("numberOfPages", purchaseFacade.numberOfPagesForPurchasesByUserId(PAGINATION_LIMIT, userId));
-		
-		return response;
+	public Map<String, Object> getPurchasesByUserWithPagesLimit(@RequestParam int page,
+			@AuthenticationPrincipal AppUserDetails principal) {
+		return Map.of("purchases",
+				purchaseFacade.getPurchasesForPageWithLimitByUserId(page, PAGINATION_LIMIT, principal.id()),
+				"numberOfPages", purchaseFacade.numberOfPagesForPurchasesByUserId(PAGINATION_LIMIT, principal.id()));
 	}
-	
+
 	@PutMapping("/purchase")
-	public String updateStatus(@RequestParam String purchaseId, @RequestParam String newStatus) {
-		String message="error al cambiar el status";
-		
-		Purchase purchase = purchaseFacade.getPurchaseById(Integer.parseInt(purchaseId));
-		purchase.setStatus(newStatus);
-		
-		if(purchaseFacade.updatePurchase(purchase)) {
-			message = "cambio del status exitoso";
+	public String updateStatus(@RequestParam int purchaseId, @RequestParam String newStatus) {
+		if (!STATUSES.contains(newStatus)) {
+			throw new IllegalArgumentException("Estado no valido");
 		}
-		
-		return message;
+		Purchase purchase = purchaseFacade.getPurchaseById(purchaseId);
+		if (purchase == null) {
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "La compra no existe");
+		}
+		purchase.setStatus(newStatus);
+		return purchaseFacade.updatePurchase(purchase) ? "cambio del status exitoso" : "error al cambiar el status";
 	}
-	
+
 	@PostMapping("/purchase")
-	public void purchase(HttpSession session, @RequestParam String productId, @RequestParam String useSaveAddress, 
-			HttpServletRequest request,HttpServletResponse response) throws IOException{
+	public void purchase(@AuthenticationPrincipal AppUserDetails principal, @RequestParam int productId,
+			@RequestParam(defaultValue = "false") boolean useSaveAddress,
+			@RequestParam(name = "flexRadioDefault") String shippingCompany,
+			@RequestParam(required = false) String extraMessage, @RequestParam(required = false) String orderId,
+			@RequestParam(required = false) String address1, @RequestParam(required = false) String address2,
+			@RequestParam(required = false) String city, @RequestParam(required = false) String phone,
+			@RequestParam(required = false) Integer houseNumber, @RequestParam(required = false) Integer postalCode,
+			HttpServletResponse response) throws IOException {
+		String result = "transaction-approve.html";
 		try {
-	        User user = (User) session.getAttribute(LOGGED_IN_USER_ATTR);
-	        int userId = user.getId();
-
-	        String shippingCompany = request.getParameter("flexRadioDefault");
-	        String extraMessage = request.getParameter("extraMessage");
-
-	        Address address = null;
-	        if (!"localPickup".equals(shippingCompany)) {
-	            if ("true".equals(useSaveAddress)) {
-	                address = addressFacade.getAddressByUserId(userId);
-	            } else {
-	                address = createAddress(request, user);
-	            }
-	        }
-
-	        purchaseService.purchaseProduct(userId, Integer.parseInt(productId), address, shippingCompany, extraMessage);
-
-	        response.sendRedirect("/transaction-approve.html");
-	    } catch (InsufficientStockException e) {
-	        response.sendRedirect("/out-of-stock.html");
-	    } catch (Exception e) {
-	        e.printStackTrace();
-	        response.sendRedirect("/transaction-fail.html");
-	    }
+			if (!SHIPPING.contains(shippingCompany) || (extraMessage != null && extraMessage.length() > 255)) {
+				throw new IllegalArgumentException("Datos de envio no validos");
+			}
+			Address address = null;
+			if (!"localPickup".equals(shippingCompany)) {
+				address = useSaveAddress ? addressFacade.getAddressByUserId(principal.id())
+						: saveAddress(principal.id(),
+								new AddressForm(address1, address2, city, phone, houseNumber, postalCode));
+				if (address == null) {
+					throw new IllegalArgumentException("No hay direccion de envio");
+				}
+			}
+			purchaseService.purchaseProduct(principal.id(), productId, address, shippingCompany, extraMessage, orderId);
+		} catch (InsufficientStockException e) {
+			result = "out-of-stock.html";
+		} catch (RuntimeException e) {
+			LOG.warn("Compra rechazada para el usuario {}: {}", principal.id(), e.getMessage(), e);
+			result = "transaction-fail.html";
+		}
+		response.sendRedirect(RelativeUrl.to("/purchase", result));
 	}
-	
-	private Address createAddress(HttpServletRequest request, User user) {
-		Address address = new DefaultAddress();
-		
-		address.setUser(user);
-		address.setFirstDirection(request.getParameter("address1"));
-		address.setSecondDirection(request.getParameter("address2"));
-		address.setCity(request.getParameter("city"));
-		address.setHouseNumber(Integer.parseInt(request.getParameter("houseNumber")));
-		address.setPostalCode(Integer.parseInt(request.getParameter("postalCode")));
-		address.setPhoneNumber(request.getParameter("phone"));
-		
-		if(addressFacade.userAddressExist(user.getId())) {
-			address.setId(addressFacade.getAddressByUserId(user.getId()).getId());
-			addressFacade.updateAddress(address);
-		}else {
+
+	private Address saveAddress(int userId, AddressForm form) {
+		if (!validator.validate(form).isEmpty()) {
+			throw new IllegalArgumentException("Direccion incompleta o no valida");
+		}
+		Address address = form.toAddress(userFacade.getUserByid(userId));
+		Address current = addressFacade.getAddressByUserId(userId);
+		if (current == null) {
 			address.setId(addressFacade.saveAddress(address));
+		} else {
+			address.setId(current.getId());
+			addressFacade.updateAddress(address);
 		}
 		return address;
 	}
-	
+
 	@DeleteMapping("/purchase")
-	public String deletePurchase(@RequestParam String id) {
-		String message = "Error al borrar la compra";
-		boolean deleteStatus = purchaseFacade.deletePurchase(Integer.parseInt(id));
-		
-		if(deleteStatus) {
-			message = "Compra eliminada";
+	public String deletePurchase(@RequestParam int id) {
+		if (!purchaseFacade.deletePurchase(id)) {
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Error al borrar la compra");
 		}
-		
-		return message;
+		return "Compra eliminada";
 	}
 }

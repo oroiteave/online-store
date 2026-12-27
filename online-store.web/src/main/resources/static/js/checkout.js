@@ -3,16 +3,16 @@ document.addEventListener("DOMContentLoaded", function() {
     const productId = params.get('id');
     
     if (productId) {
-        fetch(`/product?id=${encodeURIComponent(productId)}`)
-            .then(response => response.json())
+        fetch(`product?id=${encodeURIComponent(productId)}`)
+            .then(response => response.json().then(escapeDeep))
             .then(product => {
 				if(product.stock>0){
 	                document.getElementById('product-details').innerHTML = `
 		            <div class="me-3 position-relative">
-		            	<img src="/product-images/${product.imgName}" style="height: 96px; width: 96x;" class="img-sm rounded border" />
+		            	<img src="product-images/${product.imgName}" style="height: 96px; width: 96x;" class="img-sm rounded border" />
 		            </div>
 		            <div class="">
-		            	<a href="#" class="nav-link">${product.productName}</a>
+		            	<a href="javascript:void(0)" class="nav-link">${product.productName}</a>
 		            	<div class="price text-muted">Total: $${product.price}</div>
 		            </div>
 		                `;
@@ -31,10 +31,27 @@ document.addEventListener("DOMContentLoaded", function() {
 });
 
 
+// Carga el SDK de PayPal con el client-id configurado en el servidor
+function loadPayPalSdk() {
+    return fetch('paypal/config')
+        .then(response => response.json())
+        .then(config => new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = `https://www.paypal.com/sdk/js?client-id=${encodeURIComponent(config.clientId)}`
+                + `&currency=${encodeURIComponent(config.currency)}&components=buttons`;
+            script.onload = resolve;
+            script.onerror = () => reject(new Error('No se pudo cargar PayPal. Revisa paypal.client-id'));
+            document.head.appendChild(script);
+        }));
+}
+
 function paypalButton(product) {
-    //client account credentials:
-    //sb-vlqft27291221@personal.example.com
-    //'TI5>vpK
+    loadPayPalSdk()
+        .then(() => renderPayPalButton(product))
+        .catch(error => console.error(error));
+}
+
+function renderPayPalButton(product) {
 
     paypal.Buttons({
         style: {
@@ -54,8 +71,7 @@ function paypalButton(product) {
             });
         },
         onApprove: function (data, actions) {
-            actions.order.capture()
-                .then(function (details) {
+            // El cobro lo hace el servidor despues de verificar el monto
                 const formElement = document.querySelector('#checkoutForm');
                 const addressForm = document.querySelector('#addressForm');
 				const params = new URLSearchParams();
@@ -70,8 +86,9 @@ function paypalButton(product) {
 				    });
 				
 				params.append('productId', product.id);
+				params.append('orderId', data.orderID);
                 
-                fetch('/purchase', {
+                fetch('purchase', {
                     method: 'POST',
                     headers: {
         				'Content-Type': 'application/x-www-form-urlencoded'
@@ -81,11 +98,10 @@ function paypalButton(product) {
 				    if (response.redirected) {
 				        window.location.href = response.url; 
 				    } else {
-				        return response.json();
+				        return response.json().then(escapeDeep);
 				    }
 				})
 				.catch(error => console.error('Error en el envío:', error));
-            });
         },
         onCancel: function (data) {
             alert("Pago cancelado");
@@ -124,10 +140,10 @@ function addressFormSave(){
         }
     }
 	    
-	fetch('/address/user')
+	fetch('address/user')
 	.then(response => {
 		if (response.ok) {
-		            return response.text().then(text => text ? JSON.parse(text) : null);
+		            return response.text().then(text => text ? escapeDeep(JSON.parse(text)) : null);
 		        } else {
 		            throw new Error('Error inesperado');
 				}

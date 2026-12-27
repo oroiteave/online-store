@@ -1,32 +1,78 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+    <base href="./">
+    <script src="js/theme.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Qiu Store</title>
+    <title>Qi Store · Electrónica y gaming</title>
     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
-    <link rel="icon" href="/images/gengar_logo.svg" type="image/x-icon">
+    <link rel="icon" href="images/gengar_logo.svg" type="image/x-icon">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&display=swap">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
+    <link rel="stylesheet" href="css/theme.css">
 </head>
 <body>
 	<div id="header-placeholder"></div>
 	<main>
-		<div class="container mt-5">
-	        <h1>Bienvenido a Qiu Store</h1>
-	        <p>Aquí puedes encontrar una gran variedad de productos.</p>
-	    </div>
-		<div class="container mt-5">
-	        <h2>Categorías</h2>
-	        <div id="categories" class="row"></div>
-	    </div>
+		<section class="hero">
+			<div class="container hero-grid">
+				<div>
+					<span class="eyebrow">Tienda underground · Chile</span>
+					<h1>Hardware para los que <em>juegan en serio</em></h1>
+					<p>Laptops gamer, teléfonos y pantallas. Sin vueltas: elige, paga con PayPal y recíbelo o retíralo en el local.</p>
+					<div class="hero-actions">
+						<a class="btn btn-primary btn-lg" href="category.html?id=1">Ver laptops</a>
+						<a class="btn btn-ghost btn-lg" href="index.html#categorias">Explorar todo</a>
+					</div>
+				</div>
+				<div id="hero-product"></div>
+			</div>
+		</section>
+
+		<div class="ticker" aria-hidden="true">
+			<div>LAPTOPS ✦ PHONES ✦ TV ✦ GAMING ✦ STARKEN ✦ CHILEXPRESS ✦ RETIRO EN LOCAL ✦ PAYPAL ✦ LAPTOPS ✦ PHONES ✦ TV ✦ GAMING ✦ STARKEN ✦ CHILEXPRESS ✦ RETIRO EN LOCAL ✦ PAYPAL ✦ </div>
+		</div>
+
+		<section class="container section" id="categorias">
+			<h2 class="section-title">Categorías</h2>
+			<div id="categories" class="category-grid"></div>
+		</section>
+
+		<section class="container section">
+			<h2 class="section-title">Recién llegados</h2>
+			<div id="newest" class="product-grid"></div>
+		</section>
+
+		<section class="container section">
+			<div class="section-head">
+				<h2 class="section-title">Arsenal gamer</h2>
+				<a href="category.html?id=1">Ver todas las laptops →</a>
+			</div>
+			<div id="gaming" class="product-grid"></div>
+		</section>
+
+		<section class="container section perks">
+			<div><i class="fas fa-truck"></i><h3>Envíos</h3><p>Por Starken o Chilexpress.</p></div>
+			<div><i class="fas fa-store"></i><h3>Retiro en local</h3><p>Compra online y pasa a buscarlo.</p></div>
+			<div><i class="fab fa-paypal"></i><h3>Pago con PayPal</h3><p>No guardamos los datos de tu tarjeta.</p></div>
+		</section>
+
+		<section class="container section" id="join">
+			<div class="join">
+				<div><h2>Únete a la crew</h2><p>Crea tu cuenta para comprar y seguir tus pedidos.</p></div>
+				<a class="btn btn-primary btn-lg" href="sign-up.html">Crear cuenta</a>
+			</div>
+		</section>
 	</main>
     <div id="footer-placeholder"></div>
-    
-    <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.5.4/dist/umd/popper.min.js"></script>
-    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
-    <script src="/js/header.js"></script>
-    <script src="/js/categories.js"></script>
-    <script src="/js/footer.js"></script>
-    
+
+    <script src="js/csrf.js"></script>
+	<script src="js/escape.js"></script>
+	<script src="js/product-card.js"></script>
+	<script src="js/header.js"></script>
+    <script src="js/categories.js"></script>
+    <script src="js/home.js"></script>
+    <script src="js/footer.js"></script>
 </body>
 </html>

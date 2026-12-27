@@ -2,7 +2,7 @@ package com.magicbaits.core.facades;
 
 import java.util.List;
 
-import com.magicbaits.persistence.enteties.Category;
+import com.magicbaits.persistence.entities.Category;
 
 public interface CategoryFacade {
 	List<Category> getCategories();

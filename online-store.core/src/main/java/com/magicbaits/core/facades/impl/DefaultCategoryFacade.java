@@ -7,7 +7,7 @@ import org.springframework.stereotype.Service;
 import com.magicbaits.core.facades.CategoryFacade;
 import com.magicbaits.persistence.dao.CategoryDao;
 import com.magicbaits.persistence.dto.converter.CategoryDtoToCategoryConverter;
-import com.magicbaits.persistence.enteties.Category;
+import com.magicbaits.persistence.entities.Category;
 
 @Service
 public class DefaultCategoryFacade implements CategoryFacade{

@@ -1,0 +1,6 @@
+.git
+**/target
+bin
+.env
+# la configuracion local tiene claves: no debe quedar dentro de la imagen
+**/application.properties

@@ -1,317 +1,149 @@
 package com.magicbaits.persistence.dao.impl;
 
-import java.sql.ResultSet;
-import java.sql.SQLException;
+import static com.magicbaits.persistence.dao.impl.RowMappers.PRODUCT;
+import static com.magicbaits.persistence.dao.impl.RowMappers.PRODUCT_COLUMNS;
+import static com.magicbaits.persistence.dao.impl.RowMappers.PRODUCT_JOINS;
+
 import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
-import com.magicbaits.persistence.dao.AddressDao;
-import com.magicbaits.persistence.dao.ProductDao;
 import com.magicbaits.persistence.dao.PurchaseDao;
-import com.magicbaits.persistence.dao.UserDao;
+import com.magicbaits.persistence.dto.AddressDto;
 import com.magicbaits.persistence.dto.ProductDto;
 import com.magicbaits.persistence.dto.PurchaseDto;
-import com.magicbaits.persistence.utils.DBUtils;
+import com.magicbaits.persistence.dto.UserDto;
 
 @Repository
-public class MySqlJdbcPurchaseDao implements PurchaseDao{
-	
-	@Autowired
-    private DBUtils dbUtils;
+public class MySqlJdbcPurchaseDao implements PurchaseDao {
 
-	@Autowired
-	private ProductDao product;
-	
-	@Autowired
-	private UserDao user;
-	
-	@Autowired
-	private AddressDao address;
+	private static final String SELECT = "SELECT p.id, p.fk_purchase_user, p.shipping_company, p.extra_message, "
+			+ "p.status, p.payment_order_id, u.email, a.id AS address_id, a.direction_1, a.direction_2, a.city, "
+			+ "a.number, a.postal_code, a.phone_number FROM purchase p "
+			+ "LEFT JOIN user u ON u.id = p.fk_purchase_user LEFT JOIN address a ON a.id = p.fk_purchase_address ";
+
+	private static final RowMapper<PurchaseDto> PURCHASE = (rs, row) -> {
+		PurchaseDto purchase = new PurchaseDto();
+		purchase.setId(rs.getInt("id"));
+		UserDto user = new UserDto();
+		user.setId(rs.getInt("fk_purchase_user"));
+		user.setEmail(rs.getString("email"));
+		purchase.setUserDto(user);
+		int addressId = rs.getInt("address_id");
+		if (!rs.wasNull()) {
+			AddressDto address = new AddressDto();
+			address.setId(addressId);
+			address.setFirstDirection(rs.getString("direction_1"));
+			address.setSecondDirection(rs.getString("direction_2"));
+			address.setCity(rs.getString("city"));
+			address.setHouseNumber(rs.getInt("number"));
+			address.setPostalCode(rs.getInt("postal_code"));
+			address.setPhoneNumber(rs.getString("phone_number"));
+			purchase.setAddressDto(address);
+		}
+		purchase.setShippingCompany(rs.getString("shipping_company"));
+		purchase.setExtraMessage(rs.getString("extra_message"));
+		purchase.setStatus(rs.getString("status"));
+		purchase.setPaymentOrderId(rs.getString("payment_order_id"));
+		purchase.setProductDtos(new ArrayList<>());
+		return purchase;
+	};
+
+	private final JdbcTemplate jdbc;
+
+	public MySqlJdbcPurchaseDao(JdbcTemplate jdbc) {
+		this.jdbc = jdbc;
+	}
 
 	@Override
+	@Transactional
 	public boolean savePurchase(PurchaseDto purchase) {
-		try (var conn = dbUtils.getConnection(); 
-				var ps = conn.prepareStatement("INSERT INTO purchase (fk_purchase_user,fk_purchase_address,shipping_company,extra_message,status) VALUES (?,?,?,?,?);", Statement.RETURN_GENERATED_KEYS);
-				var psPurchaseProduct = conn.prepareStatement("INSERT INTO purchase_product (purchase_id, product_id) VALUES (?, ?)")) {
-			
+		GeneratedKeyHolder key = new GeneratedKeyHolder();
+		jdbc.update(connection -> {
+			var ps = connection.prepareStatement("INSERT INTO purchase (fk_purchase_user, fk_purchase_address, "
+					+ "shipping_company, extra_message, status, payment_order_id) VALUES (?,?,?,?,?,?)",
+					Statement.RETURN_GENERATED_KEYS);
 			ps.setInt(1, purchase.getUserDto().getId());
-			
-			if(purchase.getAddressDto()!=null) {
-				ps.setInt(2, purchase.getAddressDto().getId());
-			}else {ps.setNull(2, java.sql.Types.NULL);}
-			
+			ps.setObject(2, purchase.getAddressDto() == null ? null : purchase.getAddressDto().getId());
 			ps.setString(3, purchase.getShippingCompany());
-			
-			if(purchase.getExtraMessage()!=null) {
-				ps.setString(4, purchase.getExtraMessage());
-			}else {ps.setNull(4, java.sql.Types.NULL);}
-			
+			ps.setString(4, purchase.getExtraMessage());
 			ps.setString(5, purchase.getStatus());
-			
-			ps.executeUpdate();
-			
-			try (var generatedKeys = ps.getGeneratedKeys()) {
-	            if (generatedKeys.next()) {
-	            	
-	            	for (ProductDto product : purchase.getProductDtos()) {
-	            		psPurchaseProduct.setLong(1, generatedKeys.getLong(1));
-	            		psPurchaseProduct.setInt(2, product.getId());
-	            		psPurchaseProduct.addBatch();
-	            	}
-	            	
-	            	psPurchaseProduct.executeBatch();
-	            	return true;
-	            }
-	            else {
-	                throw new SQLException("Creating purchase failed, no ID obtained.");
-	            }
-	        }
-		} catch (SQLException e) {
-			e.printStackTrace();
+			ps.setString(6, purchase.getPaymentOrderId()); // unico: una orden no paga dos compras
+			return ps;
+		}, key);
+		for (ProductDto product : purchase.getProductDtos()) {
+			jdbc.update("INSERT INTO purchase_product (purchase_id, product_id) VALUES (?, ?)",
+					key.getKey().intValue(), product.getId());
 		}
-		return false;
+		return true;
 	}
 
 	@Override
-	public List<PurchaseDto> getPurchaces() {
-		try(var conn = dbUtils.getConnection();
-				var ps = conn.prepareStatement("SELECT * FROM purchase")){
-			
-			List<PurchaseDto> purchases = new ArrayList<>();
-			
-			try(var rs = ps.executeQuery()){
-				while(rs.next()) {
-					PurchaseDto purchase = parsePurchaseDtoFromResultSet(rs);
-					
-					try(var psProducts = conn.prepareStatement("SELECT product_id FROM purchase_product WHERE purchase_id = " + purchase.getId());
-							var rsProducts = psProducts.executeQuery()){
-						List<ProductDto> products = new ArrayList<>();
-						
-						while(rsProducts.next()) {
-							products.add(product.getProductByProductId(rsProducts.getInt("product_id")));
-						}
-						purchase.setProductDtos(products);
-						purchases.add(purchase);
-					}
-				}
-				return purchases;
-			}
-		}catch(SQLException e) {
-			e.printStackTrace();
-		}
-		return null;
-	}
-
-	@Override
-	public List<PurchaseDto> getPurchasesByUserId(int id) {
-		try(var conn = dbUtils.getConnection();
-				var ps = conn.prepareStatement("SELECT * FROM purchase WHERE fk_purchase_user = ?")){
-			
-			ps.setInt(1, id);
-			
-			try(var rs = ps.executeQuery()){
-				
-				List<PurchaseDto> purchases = new ArrayList<>();
-				while(rs.next()) {
-					
-					PurchaseDto purchase = parsePurchaseDtoFromResultSet(rs);
-					
-					try(var psProducts = conn.prepareStatement("SELECT product_id FROM purchase_product WHERE purchase_id = " + purchase.getId());
-							var rsProducts = psProducts.executeQuery()){
-						
-						List<ProductDto> products = new ArrayList<>();
-						while(rsProducts.next()) {
-							
-							ProductDto productDto = new ProductDto();
-							productDto = product.getProductByProductId(rsProducts.getInt("product_id"));
-							products.add(productDto);
-						}
-						purchase.setProductDtos(products);
-					}
-					purchases.add(purchase);
-				}
-				return purchases;
-			}
-		}catch(SQLException e) {
-			e.printStackTrace();
-		}
-		return null;
-	}
-
-	@Override
-	public boolean updatePurchase(PurchaseDto purchase) {
-		try(var conn = dbUtils.getConnection();
-				var ps = conn.prepareStatement("UPDATE purchase SET status = ? WHERE id = ?")){
-			
-			ps.setString(1, purchase.getStatus());
-			ps.setInt(2, purchase.getId());
-			
-			ps.executeUpdate();
-			
-			return true;
-		}catch(SQLException e) {
-			e.printStackTrace();
-		}
-		
-		return false;
+	public List<PurchaseDto> getPurchases() {
+		return withProducts(jdbc.query(SELECT + "ORDER BY p.id", PURCHASE));
 	}
 
 	@Override
 	public PurchaseDto getPurchaseById(int id) {
-		try(var conn = dbUtils.getConnection();
-				var ps = conn.prepareStatement("SELECT * FROM purchase WHERE id = ?")){
-			ps.setInt(1, id);
-			try(var rs = ps.executeQuery()){
-				if(rs.next()) {
-					PurchaseDto purchase = parsePurchaseDtoFromResultSet(rs);
-					
-					try(var psProducts = conn.prepareStatement("SELECT product_id FROM purchase_product WHERE purchase_id = " + purchase.getId());
-							var rsProducts = psProducts.executeQuery()){
-						List<ProductDto> products = new ArrayList<>();
-						
-						while(rsProducts.next()) {
-							products.add(product.getProductByProductId(rsProducts.getInt("product_id")));
-						}
-						purchase.setProductDtos(products);
-					}
-					return purchase;
-					
-				}
-				
-			}
-		}catch(SQLException e) {
-			e.printStackTrace();
-		}
-		return null;
+		return withProducts(jdbc.query(SELECT + "WHERE p.id = ?", PURCHASE, id)).stream().findFirst().orElse(null);
 	}
-	
+
 	@Override
 	public List<PurchaseDto> getPurchasePaginationLimit(int page, int paginationLimit) {
-		try(var conn = dbUtils.getConnection();
-				var ps = conn.prepareStatement("SELECT * FROM purchase LIMIT ?,?;")){
-			ps.setInt(1, ((paginationLimit * page) - paginationLimit));
-			ps.setInt(2, paginationLimit);
-			try(var rs = ps.executeQuery()){
-				List<PurchaseDto> purchases = new ArrayList<>();
-				while(rs.next()) {
-					
-					PurchaseDto purchase = parsePurchaseDtoFromResultSet(rs);
-					
-					try(var psProducts = conn.prepareStatement("SELECT product_id FROM purchase_product WHERE purchase_id = " + purchase.getId());
-							var rsProducts = psProducts.executeQuery()){
-						
-						List<ProductDto> products = new ArrayList<>();
-						while(rsProducts.next()) {
-							
-							ProductDto productDto = new ProductDto();
-							productDto = product.getProductByProductId(rsProducts.getInt("product_id"));
-							products.add(productDto);
-						}
-						purchase.setProductDtos(products);
-					}
-					purchases.add(purchase);
-				}
-				return purchases;
-			}
-		}catch(SQLException e) {
-			e.printStackTrace();
-		}
-		return null;
+		return withProducts(jdbc.query(SELECT + "ORDER BY p.id LIMIT ?, ?", PURCHASE,
+				RowMappers.offset(page, paginationLimit), paginationLimit));
 	}
-	
-	@Override
-	public int getPurchaseCount() {
-		try(var conn = dbUtils.getConnection();
-				var ps = conn.prepareStatement("SELECT COUNT(id) as amount FROM purchase;")){
-			try(var rs = ps.executeQuery()){
-				if(rs.next()) {
-					return rs.getInt("amount");
-				}
-			}
-		}catch(SQLException e) {
-			e.printStackTrace();
-		}
-		return 0;
-	}
-	
-	@Override
-	public int getPurchaseCountByUserId(int id) {
-		try(var conn =dbUtils.getConnection();
-				var ps = conn.prepareStatement("SELECT COUNT(id) as amount FROM purchase WHERE fk_purchase_user = ?;")){
-			ps.setInt(1, id);
-			try(var rs = ps.executeQuery()){
-				if(rs.next()) {
-					return rs.getInt("amount");
-				}
-			}
-		}catch(SQLException e) {
-			e.printStackTrace();
-		}
-		return 0;
-	}
-	
+
 	@Override
 	public List<PurchaseDto> getPurchasePaginationLimitByUserId(int page, int paginationLimit, int userId) {
-		try(var conn = dbUtils.getConnection();
-				var ps = conn.prepareStatement("SELECT * FROM purchase WHERE fk_purchase_user = ? LIMIT ?,?;")){
-			ps.setInt(1, userId);
-			ps.setInt(2, ((paginationLimit * page) - paginationLimit));
-			ps.setInt(3, paginationLimit);
-			try(var rs = ps.executeQuery()){
-				List<PurchaseDto> purchases = new ArrayList<>();
-				while(rs.next()) {
-					
-					PurchaseDto purchase = parsePurchaseDtoFromResultSet(rs);
-					
-					try(var psProducts = conn.prepareStatement("SELECT product_id FROM purchase_product WHERE purchase_id = " + purchase.getId());
-							var rsProducts = psProducts.executeQuery()){
-						
-						List<ProductDto> products = new ArrayList<>();
-						while(rsProducts.next()) {
-							
-							ProductDto productDto = new ProductDto();
-							productDto = product.getProductByProductId(rsProducts.getInt("product_id"));
-							products.add(productDto);
-						}
-						purchase.setProductDtos(products);
-					}
-					purchases.add(purchase);
-				}
-				return purchases;
-			}
-		}catch(SQLException e) {
-			e.printStackTrace();
-		}
-		return null;
+		return withProducts(jdbc.query(SELECT + "WHERE p.fk_purchase_user = ? ORDER BY p.id LIMIT ?, ?", PURCHASE,
+				userId, RowMappers.offset(page, paginationLimit), paginationLimit));
 	}
-	
-	private PurchaseDto parsePurchaseDtoFromResultSet(ResultSet rs) throws SQLException{
-		PurchaseDto purchase = new PurchaseDto();
-		purchase.setId(rs.getInt("id"));
-		purchase.setUserDto(user.getUserById(rs.getInt("fk_purchase_user")));
-		purchase.setAddressDto(address.getAddressByPurchaseId(purchase.getId()));
-		purchase.setShippingCompany(rs.getString("shipping_company"));
-		purchase.setExtraMessage(rs.getString("extra_message"));
-		purchase.setStatus(rs.getString("status"));
-		return purchase;
+
+	/** Carga los productos de todas las compras con una unica consulta. */
+	private List<PurchaseDto> withProducts(List<PurchaseDto> purchases) {
+		if (purchases.isEmpty()) {
+			return purchases;
+		}
+		Map<Integer, PurchaseDto> byId = new LinkedHashMap<>();
+		purchases.forEach(purchase -> byId.put(purchase.getId(), purchase));
+		String marks = String.join(",", Collections.nCopies(byId.size(), "?"));
+		jdbc.query("SELECT pp.purchase_id, " + PRODUCT_COLUMNS
+				+ " FROM purchase_product pp JOIN product pr ON pr.id = pp.product_id " + PRODUCT_JOINS
+				+ " WHERE pp.purchase_id IN (" + marks + ")",
+				rs -> {
+					byId.get(rs.getInt("purchase_id")).getProductDtos().add(PRODUCT.mapRow(rs, 0));
+				}, byId.keySet().toArray());
+		return purchases;
+	}
+
+	@Override
+	public boolean updatePurchase(PurchaseDto purchase) {
+		return jdbc.update("UPDATE purchase SET status = ? WHERE id = ?", purchase.getStatus(), purchase.getId()) > 0;
+	}
+
+	@Override
+	public int getPurchaseCount() {
+		return jdbc.queryForObject("SELECT COUNT(*) FROM purchase", Integer.class);
+	}
+
+	@Override
+	public int getPurchaseCountByUserId(int id) {
+		return jdbc.queryForObject("SELECT COUNT(*) FROM purchase WHERE fk_purchase_user = ?", Integer.class, id);
 	}
 
 	@Override
 	public boolean deletePurchaseById(int id) {
-		try(var conn = dbUtils.getConnection();
-				var ps = conn.prepareStatement("DELETE FROM purchase WHERE id = ?")){
-			
-			ps.setInt(1, id);
-			ps.executeUpdate();
-			return true;
-		}catch(SQLException e) {
-			e.printStackTrace();
-		}
-		return false;
+		// purchase_product se borra en cascada
+		return jdbc.update("DELETE FROM purchase WHERE id = ?", id) > 0;
 	}
-
 }

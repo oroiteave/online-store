@@ -1,15 +1,12 @@
 package com.magicbaits.persistence.dto.converter;
 
-import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import com.magicbaits.persistence.dto.UserDto;
-import com.magicbaits.persistence.enteties.User;
-import com.magicbaits.persistence.enteties.impl.DefaultUser;
+import com.magicbaits.persistence.entities.User;
+import com.magicbaits.persistence.entities.impl.DefaultUser;
 
 @Component
 public class UserDtoToUserConverter {
@@ -35,8 +32,13 @@ public class UserDtoToUserConverter {
 		if (userDto.getRoleDto() != null) {
 			user.setRoleName(userDto.getRoleDto().getRoleName());
 		}
-		user.setMoney(userDto.getMoney().doubleValue());
+		user.setMoney(userDto.getMoney());
 		user.setPartnerCode(userDto.getPartnerCode());
+		if (userDto.getReferrerUser() != null) {
+			User referrer = new DefaultUser();
+			referrer.setId(userDto.getReferrerUser().getId());
+			user.setReferrerUser(referrer);
+		}
 		
 		return user;
 	}
@@ -53,20 +55,12 @@ public class UserDtoToUserConverter {
 		userDto.setLastName(user.getLastName());
 		userDto.setPassword(user.getPassword());
 		userDto.setRoleDto(roleConverter.convertRoleNameToRoleDtoWithOnlyRoleName(user.getRoleName()));
-		userDto.setMoney(BigDecimal.valueOf(user.getMoney()));
+		userDto.setMoney(user.getMoney());
 		userDto.setPartnerCode(user.getPartnerCode());
 		userDto.setReferrerUser(convertUserToUserDto(user.getReferrerUser()));
 		
 		return userDto;
 	}
 
-	public List<User> convertUserDtosToUsers(List<UserDto> userDtos) {
-		List<User> users = new ArrayList<>();
-		
-		for (UserDto userDto : userDtos) {
-			users.add(convertUserDtoToUser(userDto));
-		}
-		return users;
-	}
 
 }

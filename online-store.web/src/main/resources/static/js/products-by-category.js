@@ -4,8 +4,8 @@ document.addEventListener("DOMContentLoaded", function() {
     let currentPage = 1;
 
     function fetchProductsByCategory(page) {
-        fetch(`/product/category?id=${encodeURIComponent(categoryId)}&page=${page}`)
-            .then(response => response.json())
+        fetch(`product/category?id=${encodeURIComponent(categoryId)}&page=${page}`)
+            .then(response => response.json().then(escapeDeep))
             .then(data => {
 				const products = data.products;
 				const numberOfPages = data.numberOfPages;
@@ -18,22 +18,11 @@ document.addEventListener("DOMContentLoaded", function() {
 
     function renderProducts(products) {
         const productsContainer = document.getElementById('products-container');
-        productsContainer.innerHTML = products.map(product => `
-            <div class="col-md-4">
-                <a href="product.html?id=${product.id}" class="text-decoration-none text-dark">
-                    <div class="card mb-4 product-card">
-                        <div class="image-container">
-                            <img src="/product-images/${product.imgName}" alt="${product.productName}">
-                        </div>
-                        <div class="card-body">
-                            <h5 class="card-title">${product.productName}</h5>
-                            <p class="card-text">${product.description}</p>
-                            <p class="card-text">${product.price} $</p>
-                        </div>
-                    </div>
-                </a>
-            </div>
-        `).join('');
+        productsContainer.innerHTML = products.length
+            ? products.map(productCard).join('')
+            : '<p>Todavía no hay productos en esta categoría.</p>';
+        const title = products[0]?.categoryName;
+        if (title) document.getElementById('category-title').innerHTML = title;
     }
     function renderPagination(currentPage, totalPages) {
         const pagination = document.getElementById('pagination');
