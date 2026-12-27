@@ -12,3 +12,6 @@ bin/
 # configuracion local y secretos
 application.properties
 .env
+
+claude/
+INFORME.md
