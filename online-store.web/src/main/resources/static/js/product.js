@@ -8,7 +8,7 @@ document.addEventListener("DOMContentLoaded", function() {
             .then(product => {
                 if (product) {
                     document.getElementById('product-name').innerText = product.productName;
-                    document.getElementById('product-price').innerText = `${product.price} $`;
+                    document.getElementById('product-price').innerText = Number(product.price).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
                     document.getElementById('product-description').innerText = product.description;
                     document.getElementById('product-img').src = `product-images/${product.imgName}`;
                     document.getElementById('product-img').alt = product.productName;
