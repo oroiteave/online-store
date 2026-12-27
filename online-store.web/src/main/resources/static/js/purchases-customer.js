@@ -1,7 +1,7 @@
 let currentPage = 1;
 function fetchPurchases(currentPage){
-	fetch(`/purchase/user?page=${encodeURIComponent(currentPage)}`)
-	.then(response => response.json())
+	fetch(`purchase/user?page=${encodeURIComponent(currentPage)}`)
+	.then(response => response.json().then(escapeDeep))
 	.then(data => {
 	    loadPurchases(data.purchases);
 	    renderPagination(currentPage, data.numberOfPages);

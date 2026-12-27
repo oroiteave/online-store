@@ -1,5 +1,7 @@
 package com.magicbaits.web.controllers;
 
+import com.magicbaits.web.utils.RelativeUrl;
+
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.List;
@@ -102,14 +104,14 @@ public class PurchaseController {
 	            }
 	        }
 
-	        purchaseService.purchaseProduct(userId, Integer.parseInt(productId), address, shippingCompany, extraMessage);
+	        purchaseService.purchaseProduct(userId, Integer.parseInt(productId), address, shippingCompany, extraMessage, request.getParameter("orderId"));
 
-	        response.sendRedirect("/transaction-approve.html");
+	        response.sendRedirect(RelativeUrl.to("/purchase", "transaction-approve.html"));
 	    } catch (InsufficientStockException e) {
-	        response.sendRedirect("/out-of-stock.html");
+	        response.sendRedirect(RelativeUrl.to("/purchase", "out-of-stock.html"));
 	    } catch (Exception e) {
 	        e.printStackTrace();
-	        response.sendRedirect("/transaction-fail.html");
+	        response.sendRedirect(RelativeUrl.to("/purchase", "transaction-fail.html"));
 	    }
 	}
 	

@@ -8,6 +8,6 @@ public class HomeController {
 
 	@GetMapping("/")
     public String index() {
-        return "redirect:/index.html"; // Carga src/main/resources/static/index.html
+        return "redirect:index.html"; // Carga src/main/resources/static/index.html
     }
 }

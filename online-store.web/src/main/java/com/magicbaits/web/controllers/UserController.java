@@ -1,5 +1,7 @@
 package com.magicbaits.web.controllers;
 
+import com.magicbaits.web.utils.RelativeUrl;
+
 import static com.magicbaits.web.filters.PartnerCodeFilter.PARTNER_CODE_COOKIE_NAME;
 
 import java.io.IOException;
@@ -79,7 +81,9 @@ public class UserController {
 		String message ="Error al cambiar el email";
 		User user = (User) session.getAttribute(LOGGED_IN_USER_ATTR);
 		
-		if(!user.getEmail().equals(email)) {
+		if(userFacade.getUserByEmail(email) != null && !user.getEmail().equals(email)) {
+			message = "El email ya esta registrado por otro usuario";
+		}else if(!user.getEmail().equals(email)) {
 			user.setEmail(email);
 			userFacade.updateUser(user);
 			message = "Email cambiado con exito";
@@ -102,7 +106,7 @@ public class UserController {
         
         if(validateMessage!=null) {
         	session.setAttribute("errorMessage", validateMessage);
-        	response.sendRedirect("/sign-up.html");
+        	response.sendRedirect(RelativeUrl.to("/user", "sign-up.html"));
         	return;
         }
         
@@ -117,7 +121,7 @@ public class UserController {
         
         user.setPassword(passwordSecurityEncode.encoder(password));
         userFacade.registerUser(user,partnerCode);
-        response.sendRedirect("/sign-in.html");
+        response.sendRedirect(RelativeUrl.to("/user", "sign-in.html"));
 	}
 	
 	private String validateSignUp(User user, String confirmPassword) {

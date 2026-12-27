@@ -209,7 +209,7 @@ public class MySqlJdbcUserDao implements UserDao{
 	@Override
 	public List<String> getUserEmailsForPurchasesPaginationLimit(int page, int paginationLimit) {
 		try(var conn = dbUtils.getConnection();
-				var ps = conn.prepareStatement("SELECT u.email FROM user u JOIN purchase p ON u.id = p.fk_purchase_user LIMIT ?,?;")){
+				var ps = conn.prepareStatement("SELECT u.email FROM purchase p LEFT JOIN user u ON u.id = p.fk_purchase_user ORDER BY p.id LIMIT ?,?;")){
 			
 			ps.setInt(1, ((paginationLimit * page) - paginationLimit));
 			ps.setInt(2, paginationLimit);

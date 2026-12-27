@@ -192,7 +192,7 @@ public class MySqlJdbcPurchaseDao implements PurchaseDao{
 	@Override
 	public List<PurchaseDto> getPurchasePaginationLimit(int page, int paginationLimit) {
 		try(var conn = dbUtils.getConnection();
-				var ps = conn.prepareStatement("SELECT * FROM purchase LIMIT ?,?;")){
+				var ps = conn.prepareStatement("SELECT * FROM purchase ORDER BY id LIMIT ?,?;")){
 			ps.setInt(1, ((paginationLimit * page) - paginationLimit));
 			ps.setInt(2, paginationLimit);
 			try(var rs = ps.executeQuery()){
@@ -257,7 +257,7 @@ public class MySqlJdbcPurchaseDao implements PurchaseDao{
 	@Override
 	public List<PurchaseDto> getPurchasePaginationLimitByUserId(int page, int paginationLimit, int userId) {
 		try(var conn = dbUtils.getConnection();
-				var ps = conn.prepareStatement("SELECT * FROM purchase WHERE fk_purchase_user = ? LIMIT ?,?;")){
+				var ps = conn.prepareStatement("SELECT * FROM purchase WHERE fk_purchase_user = ? ORDER BY id LIMIT ?,?;")){
 			ps.setInt(1, userId);
 			ps.setInt(2, ((paginationLimit * page) - paginationLimit));
 			ps.setInt(3, paginationLimit);
@@ -302,12 +302,17 @@ public class MySqlJdbcPurchaseDao implements PurchaseDao{
 
 	@Override
 	public boolean deletePurchaseById(int id) {
-		try(var conn = dbUtils.getConnection();
-				var ps = conn.prepareStatement("DELETE FROM purchase WHERE id = ?")){
-			
-			ps.setInt(1, id);
-			ps.executeUpdate();
-			return true;
+		try(var conn = dbUtils.getConnection()){
+			conn.setAutoCommit(false); // si algo falla, el pool hace rollback al cerrar
+			try(var psProducts = conn.prepareStatement("DELETE FROM purchase_product WHERE purchase_id = ?");
+					var ps = conn.prepareStatement("DELETE FROM purchase WHERE id = ?")){
+				psProducts.setInt(1, id);
+				psProducts.executeUpdate();
+				ps.setInt(1, id);
+				int deleted = ps.executeUpdate();
+				conn.commit();
+				return deleted > 0;
+			}
 		}catch(SQLException e) {
 			e.printStackTrace();
 		}

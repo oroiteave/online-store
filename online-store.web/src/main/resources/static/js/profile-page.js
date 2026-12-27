@@ -2,8 +2,8 @@ document.addEventListener("DOMContentLoaded", function() {
 	function userDataRender(){
 		const userInfoContainer = document.getElementById('user-info-container');
 		const userEmailContainer = document.getElementById('user-email-container');
-	fetch('/user/current')
-	.then(response => response.json())
+	fetch('user/current')
+	.then(response => response.json().then(escapeDeep))
 	.then(user => {
 		if(user!=null){
 			userInfoContainer.innerHTML = `
@@ -47,8 +47,8 @@ document.addEventListener("DOMContentLoaded", function() {
 	}
 	function addressDataRender(){
 		const addressInfoContainer = document.getElementById("address-info-container");
-		fetch('/address/user')
-		.then(response => response.json())
+		fetch('address/user')
+		.then(response => response.json().then(escapeDeep))
 		.then(address => {
 			if(address!=null){
 				const userCity = address.city;
@@ -138,7 +138,7 @@ document.addEventListener("DOMContentLoaded", function() {
 				        params.append(key, value);
 		});
 		
-		fetch('/user', {
+		fetch('user', {
             method: 'PUT',
             headers: {
 				'Content-Type': 'application/x-www-form-urlencoded'
@@ -160,7 +160,7 @@ document.addEventListener("DOMContentLoaded", function() {
 		});
 		
 		console.log(params.toString());
-		fetch('/address', {
+		fetch('address', {
 			method: 'PUT',
 			headers: {
 				'Content-Type': 'application/x-www-form-urlencoded'
@@ -193,7 +193,7 @@ document.addEventListener("DOMContentLoaded", function() {
 		params.append('password',currentPassword);
 		params.append('newPassword',newPassword);
 	
-		fetch('/user/password', {
+		fetch('user/password', {
 			method: 'PUT',
 			headers: {
 				'Content-Type': 'application/x-www-form-urlencoded'

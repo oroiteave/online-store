@@ -7,8 +7,8 @@ let currentPage = 1;
     });
 
     function loadProducts(page) {
-        fetch(`/product/products?page=${page}`)
-            .then(response => response.json())
+        fetch(`product/products?page=${page}`)
+            .then(response => response.json().then(escapeDeep))
             .then(data => {
                 const products = data.products;
                 totalPages = data.numberOfPages;
@@ -27,7 +27,7 @@ let currentPage = 1;
 
             row.innerHTML = `
                 <td class="id-column">${product.id}</td>
-                <td class="image-column"><img src="/product-images/${product.imgName}" alt="${product.productName}" class="product-image"></td>
+                <td class="image-column"><img src="product-images/${product.imgName}" alt="${product.productName}" class="product-image"></td>
                 <td class="name-column"><input type="text" class="form-control" value="${product.productName}" id="name-${product.id}"></td>
                 <td class ="price-column"><input type="number" class="form-control" value="${product.price}" id="price-${product.id}" min="0" step="0.01"></td>
                 <td class="description-column"><textarea class="form-control" id="description-${product.id}" rows="2">${product.description}</textarea></td>
@@ -52,7 +52,7 @@ let currentPage = 1;
 
     function loadCategories(productId, selectedCategory) {
         // Supongamos que tienes un endpoint para obtener las categorías
-        fetch('/category')
+        fetch('category')
             .then(response => response.json())
             .then(categories => {
                 const select = document.getElementById(`category-${productId}`);
@@ -63,7 +63,7 @@ let currentPage = 1;
                     option.value = category.id;
                     option.textContent = category.categoryName;
 
-                    if (category.categoryName === selectedCategory) {
+                    if (escapeDeep(category.categoryName) === selectedCategory) {
                         option.selected = true;
                     }
 
@@ -77,7 +77,7 @@ let currentPage = 1;
         const name = document.getElementById(`name-${productId}`).value;
         const price = parseFloat(document.getElementById(`price-${productId}`).value);
         const description = document.getElementById(`description-${productId}`).value;
-        const category = document.getElementById(`category-${productId}`).value;
+        const category = document.getElementById(`category-${productId}`).selectedOptions[0].textContent;
         const stock = parseInt(document.getElementById(`stock-${productId}`).value);
 
         const updatedProduct = {
@@ -89,7 +89,7 @@ let currentPage = 1;
             stock: stock
         };
 
-        fetch(`/product/update`, {
+        fetch(`product/update`, {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json'
@@ -106,7 +106,7 @@ let currentPage = 1;
 
     function deleteProduct(productId) {
         if (confirm('¿Estás seguro de que deseas eliminar este producto?')) {
-            fetch(`/product/delete?id=${productId}`, {
+            fetch(`product/delete?id=${productId}`, {
                 method: 'DELETE',
             })
             .then(response => response.text())

@@ -138,7 +138,7 @@ public class MySqlJdbcProductDao implements ProductDao{
 	@Override
 	public List<ProductDto> getProductsByCategoryIdPaginationLimit(int categoryId, int page, int paginationLimit) {
 		try (var conn = dbUtils.getConnection();
-				var ps = conn.prepareStatement("SELECT * FROM product WHERE category_id = ? LIMIT ?, ?")) {
+				var ps = conn.prepareStatement("SELECT * FROM product WHERE category_id = ? ORDER BY id LIMIT ?, ?")) {
 
 			ps.setInt(1, categoryId);
 			ps.setInt(2, ((paginationLimit * page) - paginationLimit)); // offset - number of pages multiplied by limit and minus items on the page to show products from current page
@@ -203,7 +203,7 @@ public class MySqlJdbcProductDao implements ProductDao{
 	@Override
 	public List<ProductDto> getProductsLikeNameForPageWithLimit(String searchQuery, int page, int paginationLimit) {
 		try (var conn = dbUtils.getConnection();
-				var ps = conn.prepareStatement("SELECT * FROM product WHERE UPPER(product_name) LIKE UPPER(CONCAT('%',?,'%')) LIMIT ?, ?");) {
+				var ps = conn.prepareStatement("SELECT * FROM product WHERE UPPER(product_name) LIKE UPPER(CONCAT('%',?,'%')) ORDER BY id LIMIT ?, ?");) {
 
 			ps.setString(1, searchQuery);
 			ps.setInt(2, ((paginationLimit * page) - paginationLimit)); // offset - number of pages multiplied by limit and minus items on the page to show products from current page
@@ -251,7 +251,7 @@ public class MySqlJdbcProductDao implements ProductDao{
 	@Override
 	public List<ProductDto> getProductsByPaginationLimit(int page, int paginationLimit) {
 		try (var conn = dbUtils.getConnection();
-				var ps = conn.prepareStatement("SELECT * FROM product LIMIT ?, ?")) {
+				var ps = conn.prepareStatement("SELECT * FROM product ORDER BY id LIMIT ?, ?")) {
 
 			ps.setInt(1, ((paginationLimit * page) - paginationLimit)); // offset - number of pages multiplied by limit and minus items on the page to show products from current page
 			ps.setInt(2, paginationLimit);
@@ -298,11 +298,12 @@ public class MySqlJdbcProductDao implements ProductDao{
 	        conn.setAutoCommit(false);
 
 	        try (var psProduct = conn.prepareStatement(
-	                "UPDATE product SET product_name = ?, price = ?, description = ? WHERE id = ?")) {
+	                "UPDATE product SET product_name = ?, price = ?, description = ?, category_id = COALESCE((SELECT id FROM category WHERE category_name = ?), category_id) WHERE id = ?")) {
 	            psProduct.setString(1, product.getProductName());
 	            psProduct.setBigDecimal(2, product.getPrice());
 	            psProduct.setString(3, product.getDescription());
-	            psProduct.setInt(4, product.getId());
+	            psProduct.setString(4, product.getCategoryDto().getCategoryName());
+	            psProduct.setInt(5, product.getId());
 	            psProduct.executeUpdate();
 	        }
 
@@ -339,6 +340,7 @@ public class MySqlJdbcProductDao implements ProductDao{
 
 	@Override
 	public boolean deleteProduct(int productId) {
+		int deleted = 0;
 		Connection conn = null;
 	    try {
 	        conn = dbUtils.getConnection();
@@ -351,12 +353,12 @@ public class MySqlJdbcProductDao implements ProductDao{
 	        
 	        try (var psProduct = conn.prepareStatement("DELETE FROM product WHERE id = ?")) {
 	            psProduct.setInt(1, productId);
-	            psProduct.executeUpdate();
+	            deleted = psProduct.executeUpdate();
 	        }
 
 
 	        conn.commit();
-	        return true;
+	        return deleted > 0;
 
 	    } catch (SQLException e) {
 	        e.printStackTrace();

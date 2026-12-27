@@ -3,14 +3,14 @@ document.addEventListener("DOMContentLoaded", function() {
     const productId = urlParams.get('id');
 
 	function renderProductDetails(productId){
-		fetch(`/product?id=${encodeURIComponent(productId)}`)
+		fetch(`product?id=${encodeURIComponent(productId)}`)
             .then(response => response.json())
             .then(product => {
                 if (product) {
                     document.getElementById('product-name').innerText = product.productName;
                     document.getElementById('product-price').innerText = `${product.price} $`;
                     document.getElementById('product-description').innerText = product.description;
-                    document.getElementById('product-img').src = `/product-images/${product.imgName}`;
+                    document.getElementById('product-img').src = `product-images/${product.imgName}`;
                     document.getElementById('product-img').alt = product.productName;
                     document.getElementById('product-stock').innerText = (product.stock > 0) ?  "stock: " + product.stock : "No hay stock del producto";
                     if(product.stock > 0){
@@ -23,7 +23,7 @@ document.addEventListener("DOMContentLoaded", function() {
             .catch(error => console.error('Error fetching product:', error));
 	}
 	function renderBuyButton(productId){
-		fetch(`/user/current`)
+		fetch(`user/current`)
             .then(response => {
 				if (response.ok) {
 		            return response.text().then(text => text ? JSON.parse(text) : null);

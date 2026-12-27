@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.magicbaits.core.facades.AddressFacade;
 import com.magicbaits.persistence.enteties.Address;
 import com.magicbaits.persistence.enteties.User;
+import com.magicbaits.persistence.enteties.impl.DefaultAddress;
 
 import jakarta.servlet.http.HttpSession;
 
@@ -39,6 +40,11 @@ public class AddressController {
 		String message = "Error en la modificacion de la direccion";
 		
 		Address address = addressFacade.getAddressByUserId(user.getId());
+		boolean isNew = address == null;
+		if(isNew) {
+			address = new DefaultAddress();
+			address.setUser(user);
+		}
 		address.setFirstDirection(address1);
 		address.setSecondDirection(address2);
 		address.setCity(city);
@@ -46,7 +52,7 @@ public class AddressController {
 		address.setHouseNumber(Integer.parseInt(houseNumber));
 		address.setPostalCode(Integer.parseInt(postalCode));
 		
-		if(addressFacade.updateAddress(address)) {
+		if(isNew ? addressFacade.saveAddress(address) > 0 : addressFacade.updateAddress(address)) {
 			message = "Direccion modificada con exito";
 		}
 		return message;

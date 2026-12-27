@@ -1,5 +1,7 @@
 package com.magicbaits.web.controllers;
 
+import com.magicbaits.web.utils.RelativeUrl;
+
 import static com.magicbaits.persistence.dto.RoleDto.ADMIN_ROLE_NAME;
 
 import java.io.IOException;
@@ -15,6 +17,7 @@ import com.magicbaits.core.facades.UserFacade;
 import com.magicbaits.persistence.enteties.User;
 import com.magicbaits.web.utils.PasswordSecurityEncode;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
@@ -36,27 +39,28 @@ private static final String LOGGED_IN_USER_ATTR = "loggedInUser";
 		if(session != null) {
 			session.invalidate();
 		}
-		response.sendRedirect("/index.html");
+		response.sendRedirect(RelativeUrl.to("/session/login", "index.html"));
 	}
 	
 	@PostMapping("/login")
-	public void signIn(@RequestParam String email,@RequestParam String password, HttpSession session,  HttpServletResponse response) throws IOException{
+	public void signIn(@RequestParam String email,@RequestParam String password, HttpSession session, HttpServletRequest request, HttpServletResponse response) throws IOException{
 		User user = (User)userFacade.getUserByEmail(email);
 		String errorMessage = validateSignIn(user, password);
 		
 		if(errorMessage!=null) {
 			session.setAttribute("errorMessage", errorMessage);
-			response.sendRedirect("/sign-in.html");
+			response.sendRedirect(RelativeUrl.to("/session/login", "sign-in.html"));
 			return;
 		}
 		
+		request.changeSessionId();
 		session.setAttribute(LOGGED_IN_USER_ATTR, user);
 		if (user.getRoleName().equals(ADMIN_ROLE_NAME)) {
-			response.sendRedirect("/admin/panel.html");
+			response.sendRedirect(RelativeUrl.to("/session/login", "admin/panel.html"));
 			return;
 		} else {
 			session.setAttribute("errorMessage", "");
-			response.sendRedirect("/index.html");
+			response.sendRedirect(RelativeUrl.to("/session/login", "index.html"));
 			return;
 		}
 	}

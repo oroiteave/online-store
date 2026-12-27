@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -32,6 +33,9 @@ import com.magicbaits.persistence.enteties.impl.DefaultProduct;
 @RequestMapping("/product")
 public class ProductController {
 	private final int PAGINATION_LIMIT = 6;
+	
+	@Value("${app.images.dir:../product-images}")
+	private String imagesDir;
 	
 	@Autowired
 	private ProductFacade productFacade;
@@ -113,14 +117,16 @@ public class ProductController {
 	}
 	
 	private String saveImage(MultipartFile imageFile)throws IOException {
-		String folder = "C:/Users/oroi/proyectos/webs/backend/product-images/";
-		
+				
         String originalFilename = imageFile.getOriginalFilename();
 
-        String extension = originalFilename.substring(originalFilename.lastIndexOf('.'));
+        String extension = originalFilename.substring(originalFilename.lastIndexOf('.')).toLowerCase();
+        if (!extension.matches("\\.(jpg|jpeg|jfif|png|webp|gif)")) {
+        	throw new IOException("Tipo de imagen no permitido: " + extension);
+        }
         String uniqueFilename = UUID.randomUUID().toString() + extension;
 
-        Path path = Paths.get(folder + uniqueFilename);
+        Path path = Paths.get(imagesDir, uniqueFilename);
 
         Files.createDirectories(path.getParent());
 
