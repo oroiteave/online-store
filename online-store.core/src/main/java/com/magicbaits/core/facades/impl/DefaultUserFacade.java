@@ -10,7 +10,7 @@ import com.magicbaits.core.facades.UserFacade;
 import com.magicbaits.core.services.AffiliateMarketingService;
 import com.magicbaits.persistence.dao.UserDao;
 import com.magicbaits.persistence.dto.converter.UserDtoToUserConverter;
-import com.magicbaits.persistence.enteties.User;
+import com.magicbaits.persistence.entities.User;
 
 @Service
 public class DefaultUserFacade implements UserFacade{
@@ -30,7 +30,9 @@ public class DefaultUserFacade implements UserFacade{
 	public void registerUser(User user,String referrerCode) {
 		user.setRoleName(CUSTOMER_ROLE_NAME);
 		user.setPartnerCode(marketingService.generateUniquePartnerCode());
-		user.setReferrerUser(userConverter.convertUserDtoToUser(userDao.getUserByPartnerCode(referrerCode)));
+		if (referrerCode != null) {
+			user.setReferrerUser(userConverter.convertUserDtoToUser(userDao.getUserByPartnerCode(referrerCode)));
+		}
 		
 		userDao.saveUser(userConverter.convertUserToUserDto(user));
 	}
@@ -40,10 +42,6 @@ public class DefaultUserFacade implements UserFacade{
 		return userConverter.convertUserDtoToUser(userDao.getUserByEmail(email));
 	}
 
-	@Override
-	public List<User> getUsers() {
-		return userConverter.convertUserDtosToUsers(userDao.getUsers());
-	}
 
 	@Override
 	public User getUserByid(int userId) {
@@ -55,13 +53,5 @@ public class DefaultUserFacade implements UserFacade{
 		userDao.updateUser(userConverter.convertUserToUserDto(referrerUser));
 	}
 
-	@Override
-	public List<User> getReferralsForUser(User loggedInUser) {
-		return userConverter.convertUserDtosToUsers(userDao.getReferralsByUserId(loggedInUser.getId()));
-	}
 
-	@Override
-	public List<String> getUserEmailsForPurchasesPageWithLimit(int page, int paginationLimit) {
-		return userDao.getUserEmailsForPurchasesPaginationLimit(page, paginationLimit);
-	}
 }

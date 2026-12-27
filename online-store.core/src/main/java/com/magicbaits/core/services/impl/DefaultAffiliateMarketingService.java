@@ -1,6 +1,6 @@
 package com.magicbaits.core.services.impl;
 
-import java.util.Random;
+import java.security.SecureRandom;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -25,7 +25,7 @@ public class DefaultAffiliateMarketingService implements AffiliateMarketingServi
 									 ,'V','W','X','Y','Z','0','1'
 									 ,'2','3','4','5','6','7','8','9'};
 		
-		Random r = new Random();
+		SecureRandom r = new SecureRandom();
 		
 		for(int i =0;i<MAX_CHARS_IN_PARTNER_CODE;i++) {
 			sb.append(charsForPartnerCode[r.nextInt(charsForPartnerCode.length)]);

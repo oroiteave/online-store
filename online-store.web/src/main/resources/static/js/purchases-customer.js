@@ -15,7 +15,7 @@ function loadPurchases(purchases) {
             const row = document.createElement('tr');
             row.innerHTML = `
                 <td>${purchase.id}</td>
-                <td>${purchase.products[0].productName}</td>
+                <td>${purchase.products[0]?.productName ?? 'Producto eliminado'}</td>
                 <td>${purchase.shippingCompany}</td>
                 <td>${purchase.status}</td>
             `;

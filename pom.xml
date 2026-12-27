@@ -8,10 +8,10 @@
   <version>1.0</version>
   
   <properties>
-      <configuration-includeDependencies>true</configuration-includeDependencies>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <maven.compiler.source>17</maven.compiler.source>
     <maven.compiler.target>17</maven.compiler.target>
+    <testcontainers.version>1.21.3</testcontainers.version>
     <project.version>1.0</project.version>
   </properties>
   
@@ -21,26 +21,9 @@
     	<version>3.3.3</version>
     	<relativePath/> <!-- busca el parent en el repositorio -->
 	</parent>
-  <dependencies>
-
-	<dependency>
-	  <groupId>junit</groupId>
-	  <artifactId>junit</artifactId>
-	  <scope>test</scope>
-	</dependency>
-	<dependency>
-		<groupId>org.apache.commons</groupId>
-		<artifactId>commons-lang3</artifactId>
-		
-	</dependency>
-  </dependencies>
   
   <build>
 	  <plugins>
-		<plugin>
-			<groupId>org.apache.maven.plugins</groupId>
-			<artifactId>maven-dependency-plugin</artifactId>
-		</plugin>
 		<plugin>
 			<artifactId>maven-compiler-plugin</artifactId>
 			<configuration>

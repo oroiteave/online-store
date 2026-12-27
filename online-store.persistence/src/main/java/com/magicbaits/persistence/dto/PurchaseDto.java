@@ -53,4 +53,14 @@ public class PurchaseDto {
 	public void setProductDtos(List<ProductDto> productDtos) {
 		this.productDtos = productDtos;
 	}
+
+	private String paymentOrderId;
+
+	public String getPaymentOrderId() {
+		return paymentOrderId;
+	}
+
+	public void setPaymentOrderId(String paymentOrderId) {
+		this.paymentOrderId = paymentOrderId;
+	}
 }

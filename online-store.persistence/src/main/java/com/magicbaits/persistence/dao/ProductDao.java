@@ -5,32 +5,29 @@ import java.util.List;
 import com.magicbaits.persistence.dto.ProductDto;
 
 public interface ProductDao {
-	
+
+	enum DeleteResult { NOT_FOUND, DELETED, ARCHIVED }
+
 	boolean saveProduct(ProductDto product, int categoryId);
-	
+
 	boolean updateProduct(ProductDto product);
-	
-	List<ProductDto> getProducts();
 
 	ProductDto getProductByProductId(int productId);
-	
+
 	List<ProductDto> getProductsLikeName(String searchQuery);
 
-	List<ProductDto> getProductsByCategoryId(int id);
-
 	List<ProductDto> getProductsByCategoryIdPaginationLimit(int categoryId, int page, int paginationLimit);
-	
+
 	List<ProductDto> getProductsByPaginationLimit(int page, int paginationLimit);
 
 	int getProductCountForCategory(int categoryId);
 
-	int getProductCountForSearch(String searchQuery);
-
 	int getProductCount();
-	
-	List<ProductDto> getProductsLikeNameForPageWithLimit(String searchQuery, int page, int paginationLimit);
-	
-	boolean deleteProduct(int productId);
-	
+
+	/** Borra el producto, o solo lo oculta si aparece en alguna compra. */
+	DeleteResult deleteProduct(int productId);
+
+	boolean isImageInUse(String imageName);
+
 	boolean decrementStock(int productId);
 }

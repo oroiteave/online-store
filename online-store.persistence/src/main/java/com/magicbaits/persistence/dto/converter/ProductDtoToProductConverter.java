@@ -1,6 +1,5 @@
 package com.magicbaits.persistence.dto.converter;
 
-import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -8,8 +7,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import com.magicbaits.persistence.dto.ProductDto;
-import com.magicbaits.persistence.enteties.Product;
-import com.magicbaits.persistence.enteties.impl.DefaultProduct;
+import com.magicbaits.persistence.entities.Product;
+import com.magicbaits.persistence.entities.impl.DefaultProduct;
 
 @Component
 public class ProductDtoToProductConverter {
@@ -33,7 +32,7 @@ public class ProductDtoToProductConverter {
 		Product product = new DefaultProduct();
 		if (productDto != null) {
 			product.setId(productDto.getId());
-			product.setPrice(productDto.getPrice().doubleValue());
+			product.setPrice(productDto.getPrice());
 			product.setProductName(productDto.getProductName());
 			
 			if (productDto.getCategoryDto() != null) {
@@ -60,7 +59,7 @@ public class ProductDtoToProductConverter {
 	public ProductDto convertProductToProductDto(Product product) {
 		ProductDto productDto = new ProductDto();
 		productDto.setId(product.getId());
-		productDto.setPrice(BigDecimal.valueOf(product.getPrice()));
+		productDto.setPrice(product.getPrice());
 		productDto.setCategoryDto(categoryConverter.convertCategoryNameToCategoryDtoWithOnlyName(product.getCategoryName()));
 		productDto.setProductName(product.getProductName());
 		productDto.setImgName(product.getImgName());

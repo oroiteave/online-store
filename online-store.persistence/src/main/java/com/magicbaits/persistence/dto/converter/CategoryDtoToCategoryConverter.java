@@ -6,8 +6,8 @@ import java.util.List;
 import org.springframework.stereotype.Component;
 
 import com.magicbaits.persistence.dto.CategoryDto;
-import com.magicbaits.persistence.enteties.Category;
-import com.magicbaits.persistence.enteties.impl.DefaultCategory;
+import com.magicbaits.persistence.entities.Category;
+import com.magicbaits.persistence.entities.impl.DefaultCategory;
 
 @Component
 public class CategoryDtoToCategoryConverter {

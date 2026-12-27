@@ -1,6 +1,5 @@
 package com.magicbaits.core.services.impl;
 
-import java.math.BigDecimal;
 
 import com.magicbaits.core.payments.PaymentGateway;
 
@@ -14,10 +13,10 @@ import com.magicbaits.core.exceptions.InsufficientStockException;
 import com.magicbaits.core.facades.ProductFacade;
 import com.magicbaits.core.facades.PurchaseFacade;
 import com.magicbaits.core.services.PurchaseService;
-import com.magicbaits.persistence.enteties.Address;
-import com.magicbaits.persistence.enteties.Product;
-import com.magicbaits.persistence.enteties.Purchase;
-import com.magicbaits.persistence.enteties.impl.DefaultPurchase;
+import com.magicbaits.persistence.entities.Address;
+import com.magicbaits.persistence.entities.Product;
+import com.magicbaits.persistence.entities.Purchase;
+import com.magicbaits.persistence.entities.impl.DefaultPurchase;
 
 @Service
 public class DefaultPurchaseService implements PurchaseService{
@@ -49,6 +48,7 @@ public class DefaultPurchaseService implements PurchaseService{
         purchase.setShippingCompany(shippingCompany);
         purchase.setExtraMessage(extraMessage);
         purchase.setStatus("CONFIRMADO");
+        purchase.setPaymentOrderId(paymentOrderId == null || paymentOrderId.isBlank() ? null : paymentOrderId);
         purchase.setProducts(Collections.singletonList(product));
 
         if (address != null) {
@@ -60,6 +60,6 @@ public class DefaultPurchaseService implements PurchaseService{
         }
 
         // Se cobra al final: si el pago falla se revierten el stock y la compra
-        paymentGateway.capture(paymentOrderId, BigDecimal.valueOf(product.getPrice()));
+        paymentGateway.capture(paymentOrderId, product.getPrice());
 	}
 }

@@ -1,8 +1,9 @@
 package com.magicbaits.core.facades;
 
+import com.magicbaits.persistence.dao.ProductDao.DeleteResult;
 import java.util.List;
 
-import com.magicbaits.persistence.enteties.Product;
+import com.magicbaits.persistence.entities.Product;
 
 public interface ProductFacade {
 	
@@ -12,23 +13,22 @@ public interface ProductFacade {
 	
 	List<Product> getProductsLikeName(String searchQuery);
 
-	List<Product> getProductsByCategoryId(int id);
 
 	List<Product> getProductsByCategoryIdForPageWithLimit(int categoryId, int page, int paginationLimit);
 
 	int getNumberOfPagesForCategory(int categoryId, int paginationLimit);
 
-	int getNumberOfPagesForSearch(String searchQuery, int paginationLimit);
 	
 	int getNumberOfPagesForAllProducts(int paginationLimit);
 
-	List<Product> getProductsLikeNameForPageWithLimit(String searchQuery, int page, int paginationLimit);
 
 	Product getProductById(int parameter);
 	
 	List<Product> getProductsForPageWithLimit(int page, int paginationLimit);
 	
-	boolean deleteProduct(int productId);
+	DeleteResult deleteProduct(int productId);
+
+	boolean isImageInUse(String imageName);
 	
 	boolean decrementStock(int productId);
 }

@@ -1,60 +1,50 @@
 package com.magicbaits.web.controllers;
 
-
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.magicbaits.core.facades.AddressFacade;
-import com.magicbaits.persistence.enteties.Address;
-import com.magicbaits.persistence.enteties.User;
-import com.magicbaits.persistence.enteties.impl.DefaultAddress;
+import com.magicbaits.core.facades.UserFacade;
+import com.magicbaits.persistence.entities.Address;
+import com.magicbaits.web.controllers.forms.AddressForm;
+import com.magicbaits.web.security.AppUserDetails;
 
-import jakarta.servlet.http.HttpSession;
+import jakarta.validation.Valid;
 
 @RestController
 public class AddressController {
 
-	private final String LOGGED_IN_USER_ATTR = "loggedInUser";
-	
-	@Autowired
-	private AddressFacade addressFacade;
-	
+	private final AddressFacade addressFacade;
+	private final UserFacade userFacade;
+
+	public AddressController(AddressFacade addressFacade, UserFacade userFacade) {
+		this.addressFacade = addressFacade;
+		this.userFacade = userFacade;
+	}
+
 	@GetMapping("/address/user")
-	public Address getUserAddress(HttpSession session) {
-		User user = (session != null) ? ((User) session.getAttribute(LOGGED_IN_USER_ATTR)) : null;
-		Address address = (user!=null) ? addressFacade.getAddressByUserId(user.getId()) : null;
-		return address;
+	public Address getUserAddress(@AuthenticationPrincipal AppUserDetails principal) {
+		return addressFacade.getAddressByUserId(principal.id());
 	}
-	
+
 	@GetMapping("/address/purchase")
-	public Address getAddressByPurchaseId(@RequestParam String purchaseId) {
-		return addressFacade.getAddresByPurchaseId(Integer.parseInt(purchaseId));
+	public Address getAddressByPurchaseId(@RequestParam int purchaseId) {
+		return addressFacade.getAddresByPurchaseId(purchaseId);
 	}
-	
+
 	@PutMapping("/address")
-	public String createOrPutAddress(HttpSession session,@RequestParam String address1, @RequestParam String address2, @RequestParam String city, @RequestParam String phone, @RequestParam String houseNumber, @RequestParam String postalCode) {
-		User user = ((User) session.getAttribute(LOGGED_IN_USER_ATTR));
-		String message = "Error en la modificacion de la direccion";
-		
-		Address address = addressFacade.getAddressByUserId(user.getId());
-		boolean isNew = address == null;
-		if(isNew) {
-			address = new DefaultAddress();
-			address.setUser(user);
+	public String createOrPutAddress(@AuthenticationPrincipal AppUserDetails principal, @Valid AddressForm form) {
+		Address address = form.toAddress(userFacade.getUserByid(principal.id()));
+		Address current = addressFacade.getAddressByUserId(principal.id());
+		if (current == null) {
+			addressFacade.saveAddress(address);
+		} else {
+			address.setId(current.getId());
+			addressFacade.updateAddress(address);
 		}
-		address.setFirstDirection(address1);
-		address.setSecondDirection(address2);
-		address.setCity(city);
-		address.setPhoneNumber(phone);
-		address.setHouseNumber(Integer.parseInt(houseNumber));
-		address.setPostalCode(Integer.parseInt(postalCode));
-		
-		if(isNew ? addressFacade.saveAddress(address) > 0 : addressFacade.updateAddress(address)) {
-			message = "Direccion modificada con exito";
-		}
-		return message;
+		return "Direccion modificada con exito";
 	}
 }

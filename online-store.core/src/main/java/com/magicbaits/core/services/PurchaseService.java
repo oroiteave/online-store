@@ -2,7 +2,7 @@ package com.magicbaits.core.services;
 
 import org.springframework.stereotype.Service;
 
-import com.magicbaits.persistence.enteties.Address;
+import com.magicbaits.persistence.entities.Address;
 
 @Service
 public interface PurchaseService {

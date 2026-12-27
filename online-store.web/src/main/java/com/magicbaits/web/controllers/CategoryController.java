@@ -7,7 +7,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.magicbaits.core.facades.CategoryFacade;
-import com.magicbaits.persistence.enteties.Category;
+import com.magicbaits.persistence.entities.Category;
 
 @RestController
 public class CategoryController {

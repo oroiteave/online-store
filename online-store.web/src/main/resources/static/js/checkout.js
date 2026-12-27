@@ -31,7 +31,27 @@ document.addEventListener("DOMContentLoaded", function() {
 });
 
 
+// Carga el SDK de PayPal con el client-id configurado en el servidor
+function loadPayPalSdk() {
+    return fetch('paypal/config')
+        .then(response => response.json())
+        .then(config => new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = `https://www.paypal.com/sdk/js?client-id=${encodeURIComponent(config.clientId)}`
+                + `&currency=${encodeURIComponent(config.currency)}&components=buttons`;
+            script.onload = resolve;
+            script.onerror = () => reject(new Error('No se pudo cargar PayPal. Revisa paypal.client-id'));
+            document.head.appendChild(script);
+        }));
+}
+
 function paypalButton(product) {
+    loadPayPalSdk()
+        .then(() => renderPayPalButton(product))
+        .catch(error => console.error(error));
+}
+
+function renderPayPalButton(product) {
 
     paypal.Buttons({
         style: {

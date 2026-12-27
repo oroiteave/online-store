@@ -5,7 +5,7 @@ import org.springframework.stereotype.Service;
 import com.magicbaits.core.facades.AddressFacade;
 import com.magicbaits.persistence.dao.AddressDao;
 import com.magicbaits.persistence.dto.converter.AddressDtoToAddressConverter;
-import com.magicbaits.persistence.enteties.Address;
+import com.magicbaits.persistence.entities.Address;
 
 @Service
 public class DefaultAddressFacade implements AddressFacade{

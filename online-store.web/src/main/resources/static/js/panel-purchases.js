@@ -39,7 +39,7 @@ function loadPurchases(purchases,userEmails) {
             row.innerHTML = `
                 <td>${purchase.id}</td>
                 <td>${userEmails[i++]}</td>
-                <td>${purchase.products[0].productName}</td>
+                <td>${purchase.products[0]?.productName ?? 'Producto eliminado'}</td>
                 <td>${purchase.shippingCompany}</td>
                 <td>
                     <select class="form-select" id="status-${purchase.id}" name="status" onClick="event.stopPropagation()">

@@ -2,14 +2,13 @@ package com.magicbaits.core.facades;
 
 import java.util.List;
 
-import com.magicbaits.persistence.enteties.Purchase;
+import com.magicbaits.persistence.entities.Purchase;
 
 public interface PurchaseFacade {
 	boolean addPurchase(Purchase purchase);
 	
 	List<Purchase> getPurchases();
 	
-	List<Purchase> getPurchaseByUserId(int id);
 	
 	List<Purchase> getPurchasesForPageWithLimit(int page, int paginationLimit);
 	

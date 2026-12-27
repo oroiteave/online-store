@@ -7,8 +7,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import com.magicbaits.persistence.dto.PurchaseDto;
-import com.magicbaits.persistence.enteties.Purchase;
-import com.magicbaits.persistence.enteties.impl.DefaultPurchase;
+import com.magicbaits.persistence.entities.Purchase;
+import com.magicbaits.persistence.entities.impl.DefaultPurchase;
 
 @Component
 public class PurchaseDtoToPurchaseConverter {
@@ -25,10 +25,12 @@ public class PurchaseDtoToPurchaseConverter {
 		Purchase purchase = new DefaultPurchase();
 		purchase.setId(purchaseDto.getId());
 		purchase.setCustomerId(purchaseDto.getUserDto().getId());
+		purchase.setCustomerEmail(purchaseDto.getUserDto().getEmail());
 		purchase.setProducts(productConverter.convertProductDtosToProducts(purchaseDto.getProductDtos()));
 		purchase.setAddress(addressConverter.convertAddressDtoToAddress(purchaseDto.getAddressDto()));
 		purchase.setShippingCompany(purchaseDto.getShippingCompany());
 		purchase.setStatus(purchaseDto.getStatus());
+		purchase.setPaymentOrderId(purchaseDto.getPaymentOrderId());
 		if(purchaseDto.getExtraMessage()!=null) {
 			purchase.setExtraMessage(purchaseDto.getExtraMessage());
 		}
@@ -44,6 +46,7 @@ public class PurchaseDtoToPurchaseConverter {
 		purchaseDto.setAddressDto(addressConverter.convertAddressToAddressDto(purchase.getAddress()));
 		purchaseDto.setShippingCompany(purchase.getShippingCompany());
 		purchaseDto.setStatus(purchase.getStatus());
+		purchaseDto.setPaymentOrderId(purchase.getPaymentOrderId());
 		if(purchase.getExtraMessage()!=null) {
 			purchaseDto.setExtraMessage(purchase.getExtraMessage());
 		}

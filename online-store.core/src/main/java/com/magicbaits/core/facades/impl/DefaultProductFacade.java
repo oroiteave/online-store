@@ -6,8 +6,9 @@ import org.springframework.stereotype.Service;
 
 import com.magicbaits.core.facades.ProductFacade;
 import com.magicbaits.persistence.dao.ProductDao;
+import com.magicbaits.persistence.dao.ProductDao.DeleteResult;
 import com.magicbaits.persistence.dto.converter.ProductDtoToProductConverter;
-import com.magicbaits.persistence.enteties.Product;
+import com.magicbaits.persistence.entities.Product;
 
 @Service
 public class DefaultProductFacade implements ProductFacade {
@@ -30,10 +31,6 @@ public class DefaultProductFacade implements ProductFacade {
 		return productConverter.convertProductDtosToProducts(productDao.getProductsLikeName(searchQuery));
 	}
 
-	@Override
-	public List<Product> getProductsByCategoryId(int id) {
-		return productConverter.convertProductDtosToProducts(productDao.getProductsByCategoryId(id));
-	}
 
 	@Override
 	public List<Product> getProductsByCategoryIdForPageWithLimit(int categoryId, int page, int paginationLimit) {
@@ -50,21 +47,7 @@ public class DefaultProductFacade implements ProductFacade {
 		return pages;
 	}
 
-	@Override
-	public int getNumberOfPagesForSearch(String searchQuery, int paginationLimit) {
-		int totalProductsForSearch = productDao.getProductCountForSearch(searchQuery);
-		int pages = totalProductsForSearch / paginationLimit;
-		if ( (totalProductsForSearch % paginationLimit) != 0) {
-			pages++;
-		}
-		return pages;
-	}
 
-	@Override
-	public List<Product> getProductsLikeNameForPageWithLimit(String searchQuery, int page,int paginationLimit) {
-		return productConverter
-				.convertProductDtosToProducts(productDao.getProductsLikeNameForPageWithLimit(searchQuery, page, paginationLimit));
-	}
 
 	@Override
 	public Product getProductById(int productId) {
@@ -92,8 +75,13 @@ public class DefaultProductFacade implements ProductFacade {
 	}
 
 	@Override
-	public boolean deleteProduct(int productId) {
+	public DeleteResult deleteProduct(int productId) {
 		return productDao.deleteProduct(productId);
+	}
+
+	@Override
+	public boolean isImageInUse(String imageName) {
+		return productDao.isImageInUse(imageName);
 	}
 	
 	@Override
